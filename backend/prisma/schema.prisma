@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Contact {
+  id              String       @id @default(uuid())
+  nome            String
+  telefone        String
+  empresa         String
+  concluidoHoje   Boolean      @default(false)
+  dataUltimoCheck DateTime?
+  criadoEm        DateTime     @default(now())
+  checkEvents     CheckEvent[]
+
+  @@index([criadoEm])
+}
+
+/// Registro de cada check marcado — base da meta semanal
+model CheckEvent {
+  id        String   @id @default(uuid())
+  contactId String
+  contact   Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  checkedAt DateTime @default(now())
+
+  @@index([checkedAt])
+  @@index([contactId, checkedAt])
+}
+
+/// Singleton: timestamps dos últimos resets (persistem entre reinícios)
+model AppState {
+  id                Int      @id @default(1)
+  lastDailyResetAt  DateTime
+  lastWeeklyResetAt DateTime
+}
